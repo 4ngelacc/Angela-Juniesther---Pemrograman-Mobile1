@@ -11,7 +11,6 @@ import '../core/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/claim_service.dart';
 import '../services/merchant_service.dart';
-import '../widgets/home_widgets.dart';
 import '../widgets/plain_scaffold.dart';
 import 'claim_result_page.dart';
 import 'manual_code_page.dart';

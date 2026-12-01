@@ -77,6 +77,42 @@ class GlowPresets {
     ),
   ];
 
+  /// Katalog Reward: hijau muda di kanan-atas + hijau di kiri-bawah.
+  static final List<GlowSpec> katalog = [
+    GlowSpec(
+      center: (s) => Offset(s.width - 40, 20),
+      rx: 330,
+      ry: 330,
+      color: const Color(0xFFDAF0CE),
+      profile: _greenTopProfile,
+    ),
+    GlowSpec(
+      center: (s) => Offset(70, s.height - 100),
+      rx: 360,
+      ry: 270,
+      color: _greenGlow,
+      profile: _greenBottomProfile,
+    ),
+  ];
+
+  /// Detail Reward & Penukaran Voucher: hijau di kanan-atas dan kiri-bawah.
+  static final List<GlowSpec> rewardDetail = [
+    GlowSpec(
+      center: (s) => Offset(s.width - 40, 30),
+      rx: 300,
+      ry: 300,
+      color: _greenGlow,
+      profile: _greenTopProfile,
+    ),
+    GlowSpec(
+      center: (s) => Offset(70, s.height - 100),
+      rx: 360,
+      ry: 270,
+      color: _greenGlow,
+      profile: _greenBottomProfile,
+    ),
+  ];
+
   static final List<GlowSpec> success = [
     GlowSpec(
       center: (s) => Offset(s.width - 92, 30),

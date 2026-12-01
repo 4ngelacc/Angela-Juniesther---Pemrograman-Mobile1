@@ -94,8 +94,14 @@ class ClaimService extends ChangeNotifier {
   bool hasClaims(AppUser u) =>
       _list(u).any((a) => a.type == ActivityType.claim);
 
+  /// SEMENTARA: bonus poin dari data contoh (tahan tombol Scan), supaya
+  /// alur tukar voucher bisa dicoba.
+  final Map<String, int> _demoBonus = {};
+
   int pointsOf(AppUser u) =>
-      kWelcomePoints + _list(u).fold<int>(0, (sum, a) => sum + a.points);
+      kWelcomePoints +
+      (_demoBonus[u.email.toLowerCase()] ?? 0) +
+      _list(u).fold<int>(0, (sum, a) => sum + a.points);
 
   /// Panggil ini saat scan QR / kode manual berhasil.
   /// Mengembalikan aktivitas yang baru dibuat (dipakai halaman Hasil Klaim).
@@ -198,6 +204,7 @@ class ClaimService extends ChangeNotifier {
     final now = DateTime.now();
     final list = _list(u);
     list.clear();
+    _demoBonus[u.email.toLowerCase()] = 900;
 
     const outlets = [
       'Kopi Kenangan', 'Fore', 'Kopi Kenangan', 'Janji Jiwa',

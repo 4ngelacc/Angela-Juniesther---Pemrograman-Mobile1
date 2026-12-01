@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/claim_service.dart';
+import '../services/reward_service.dart';
+import '../pages/reward_page.dart';
 import 'design_frame.dart';
 import 'glow_background.dart';
 import '../pages/scan_page.dart';
@@ -27,12 +29,16 @@ class TuurnScaffold extends StatelessWidget {
     required this.current,
     required this.children,
     this.designHeight = 917,
+    this.glows,
   });
 
   final AppUser user;
   final NavTab current;
   final List<Widget> children;
   final double designHeight;
+
+  /// Background glow. Default: preset login (kuning kanan-atas, hijau kiri-bawah).
+  final List<GlowSpec>? glows;
 
   void _onTab(BuildContext context, NavTab tab) {
     final messenger = ScaffoldMessenger.of(context);
@@ -43,19 +49,29 @@ class TuurnScaffold extends StatelessWidget {
         }
         break;
       case NavTab.scan:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ScanPage(user: user)),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => ScanPage(user: user)));
+        break;
+      case NavTab.reward:
+        if (current == NavTab.reward) {
+          // Sudah di area Reward: kembali ke halaman Reward utama.
+          Navigator.of(context).popUntil(
+            (r) => r.isFirst || r.settings.name == RewardPage.routeName,
+          );
+        } else {
+          Navigator.of(context).push(RewardPage.route(user));
+        }
         break;
       default:
         final name = {
           NavTab.merchant: 'Merchant',
-          NavTab.reward: 'Reward',
           NavTab.profile: 'Profile',
         }[tab]!;
         messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('Halaman $name belum tersedia')));
+          ..showSnackBar(
+            SnackBar(content: Text('Halaman $name belum tersedia')),
+          );
     }
   }
 
@@ -68,7 +84,7 @@ class TuurnScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: GlowBackground(
-        glows: GlowPresets.login,
+        glows: glows ?? GlowPresets.login,
         child: Stack(
           children: [
             Positioned.fill(
@@ -100,10 +116,12 @@ class TuurnScaffold extends StatelessWidget {
                     onScanLongPress: () {
                       // SEMENTARA: isi data contoh untuk melihat grafik.
                       ClaimService.instance.loadDemo(user);
+                      RewardService.instance.loadDemo(user);
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
-                        ..showSnackBar(const SnackBar(
-                            content: Text('Data contoh dimuat')));
+                        ..showSnackBar(
+                          const SnackBar(content: Text('Data contoh dimuat')),
+                        );
                     },
                   ),
                 ),
@@ -129,9 +147,39 @@ class _BottomNav extends StatelessWidget {
 
   static const _inactive = Color(0xFFCCCCCC);
 
-  Widget _item(NavTab tab, String label, String asset, double cx, double iconW) {
+  Widget _item(
+    NavTab tab,
+    String label,
+    String asset,
+    double cx,
+    double iconW,
+  ) {
     final active = tab == current;
     final color = active ? AppColors.brandGreen : _inactive;
+
+    final Widget icon;
+    if (tab == NavTab.home) {
+      // Home: selalu outline (abu saat tidak aktif, hijau saat aktif).
+      icon = CustomPaint(
+        size: const Size(25, 25),
+        painter: _OutlineHomePainter(color),
+      );
+    } else if (tab == NavTab.reward && active) {
+      // Reward aktif: hadiah solid hijau.
+      icon = CustomPaint(
+        size: const Size(25, 25),
+        painter: _FilledGiftPainter(color),
+      );
+    } else {
+      icon = Image.asset(
+        asset,
+        width: iconW,
+        height: 25,
+        color: color,
+        fit: BoxFit.contain,
+      );
+    }
+
     return Positioned(
       left: cx - 40,
       top: 46,
@@ -143,14 +191,12 @@ class _BottomNav extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 8),
-            SizedBox(
-              height: 25,
-              child: Image.asset(asset,
-                  width: iconW, height: 25, color: color, fit: BoxFit.contain),
-            ),
+            SizedBox(height: 25, width: iconW, child: icon),
             const SizedBox(height: 4),
-            Text(label,
-                style: inter(size: 12, color: color, height: 14 / 12)),
+            Text(
+              label,
+              style: inter(size: 12, color: color, height: 14 / 12),
+            ),
           ],
         ),
       ),
@@ -184,9 +230,21 @@ class _BottomNav extends StatelessWidget {
           ),
         ),
         _item(NavTab.home, 'Home', 'assets/images/nav_home.png', 46, 25),
-        _item(NavTab.merchant, 'Merchant', 'assets/images/nav_merchant.png', 127, 28),
+        _item(
+          NavTab.merchant,
+          'Merchant',
+          'assets/images/nav_merchant.png',
+          127,
+          28,
+        ),
         _item(NavTab.reward, 'Reward', 'assets/images/nav_reward.png', 285, 25),
-        _item(NavTab.profile, 'Profile', 'assets/images/nav_profile.png', 356, 25),
+        _item(
+          NavTab.profile,
+          'Profile',
+          'assets/images/nav_profile.png',
+          356,
+          25,
+        ),
         // Tombol Scan
         Positioned(
           left: 176,
@@ -202,8 +260,12 @@ class _BottomNav extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Image.asset('assets/images/ic_qr.png',
-                  width: 28, height: 28, color: AppColors.dark),
+              child: Image.asset(
+                'assets/images/ic_qr.png',
+                width: 28,
+                height: 28,
+                color: AppColors.dark,
+              ),
             ),
           ),
         ),
@@ -214,12 +276,122 @@ class _BottomNav extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onTap(NavTab.scan),
-            child: Text('Scan',
-                textAlign: TextAlign.center,
-                style: inter(size: 12, color: _inactive, height: 14 / 12)),
+            child: Text(
+              'Scan',
+              textAlign: TextAlign.center,
+              style: inter(size: 12, color: _inactive, height: 14 / 12),
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+/// Ikon hadiah solid (dipakai saat tab Reward aktif), meniru desain.
+class _FilledGiftPainter extends CustomPainter {
+  const _FilledGiftPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Digambar pada kotak 25 x 25, lalu diskalakan mengikuti ukuran.
+    canvas.scale(size.width / 25, size.height / 25);
+
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeJoin = StrokeJoin.round;
+
+    // Pita (dua lengkungan di atas)
+    canvas.drawOval(const Rect.fromLTWH(5.6, 1.8, 6.6, 5.6), stroke);
+    canvas.drawOval(const Rect.fromLTWH(12.8, 1.8, 6.6, 5.6), stroke);
+
+    // Tutup kotak (kiri & kanan, ada celah di tengah)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(1, 8, 10.6, 5.2),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(13.4, 8, 10.6, 5.2),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+
+    // Badan kotak (kiri & kanan)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2.5, 14.4, 9.1, 9.6),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(13.4, 14.4, 9.1, 9.6),
+        const Radius.circular(1),
+      ),
+      fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FilledGiftPainter old) => old.color != color;
+}
+
+/// Ikon rumah outline (garis saja), meniru desain.
+class _OutlineHomePainter extends CustomPainter {
+  const _OutlineHomePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Digambar pada kotak 25 x 25, lalu diskalakan mengikuti ukuran.
+    canvas.scale(size.width / 25, size.height / 25);
+
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final path = Path()
+      // Atap
+      ..moveTo(2.5, 12.5)
+      ..lineTo(12.5, 3.2)
+      ..lineTo(22.5, 12.5)
+      // Dinding kiri, lantai, dinding kanan
+      ..moveTo(5, 10.8)
+      ..lineTo(5, 22)
+      ..lineTo(20, 22)
+      ..lineTo(20, 10.8)
+      // Cerobong
+      ..moveTo(17, 7.2)
+      ..lineTo(17, 4.2)
+      ..lineTo(19.6, 4.2)
+      ..lineTo(19.6, 9.4)
+      // Pintu
+      ..moveTo(9.7, 22)
+      ..lineTo(9.7, 17.4)
+      ..quadraticBezierTo(9.7, 15, 12.5, 15)
+      ..quadraticBezierTo(15.3, 15, 15.3, 17.4)
+      ..lineTo(15.3, 22);
+
+    canvas.drawPath(path, stroke);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OutlineHomePainter old) => old.color != color;
 }

@@ -59,7 +59,7 @@ class PillTextField extends StatelessWidget {
           : null,
       child: Row(
         children: [
-          if (leading != null) leading!,
+          ?leading,
           SizedBox(width: leading != null ? 20 : leftPadding),
           Expanded(
             child: TextField(
