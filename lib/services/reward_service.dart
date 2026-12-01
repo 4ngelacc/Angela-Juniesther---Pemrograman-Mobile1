@@ -93,7 +93,7 @@ class Reward {
       cost: cost,
       ticketLabel: 'Voucher',
       ticketValue: 'Rp${thousand}rb',
-      ticketTitle: 'Voucher belanja ${thousand}rb',
+      ticketTitle: 'Voucher Rp $thousand.000',
       detailTitle: 'Voucher Belanja Rp$thousand.000',
       description: 'Gunakan voucher senilai Rp$thousand.000 untuk pembelian '
           'di outlet $outlet. Tunjukkan kode voucher ke kasir sebelum '
@@ -171,12 +171,18 @@ class UserVoucher {
     required this.reward,
     required this.boughtAt,
     this.used = false,
+    this.usedAt,
   });
 
   final String code;
   final Reward reward;
   final DateTime boughtAt;
+
+  /// `true` setelah voucher dipakai di outlet (masuk tab "Terpakai").
   bool used;
+
+  /// Waktu voucher dipakai (null kalau belum dipakai).
+  DateTime? usedAt;
 }
 
 /// Katalog reward + voucher milik user (sementara di memori, per akun).
@@ -307,6 +313,23 @@ class RewardService extends ChangeNotifier {
 
   int activeCountOf(AppUser u) => _list(u).where((v) => !v.used).length;
 
+  /// Voucher yang sudah dipakai di outlet (yang terakhir dipakai di depan).
+  List<UserVoucher> usedVouchersOf(AppUser u) {
+    final list = _list(u).where((v) => v.used).toList();
+    list.sort((a, b) => (b.usedAt ?? b.boughtAt).compareTo(a.usedAt ?? a.boughtAt));
+    return list;
+  }
+
+  /// Tandai voucher sudah dipakai: pindah dari tab "Aktif" ke "Terpakai".
+  /// Panggil ini saat kasir berhasil memindai / memverifikasi kode voucher.
+  /// Nanti ganti dengan panggilan API ke backend.
+  void markUsed(AppUser u, UserVoucher voucher) {
+    if (voucher.used) return;
+    voucher.used = true;
+    voucher.usedAt = DateTime.now();
+    notifyListeners();
+  }
+
   /// Jumlah reward di katalog yang poinnya cukup untuk dibeli.
   int affordableCount(int points) =>
       catalog.where((r) => r.cost <= points).length;
@@ -365,16 +388,23 @@ class RewardService extends ChangeNotifier {
   }
 
   /// SEMENTARA: voucher contoh (dipanggil bersama data contoh di tombol Scan).
+  /// 3 voucher aktif + 1 voucher terpakai, supaya kedua tab "Voucher Saya"
+  /// bisa dicoba.
   void loadDemo(AppUser u) {
     final list = _list(u)..clear();
     final now = DateTime.now();
-    for (final id in const [5, 5, 1]) {
-      list.add(UserVoucher(
-        code: _newCode(),
-        reward: catalog.firstWhere((r) => r.id == id),
-        boughtAt: now,
-      ));
-    }
+    UserVoucher make(int id, {bool used = false}) => UserVoucher(
+          code: _newCode(),
+          reward: catalog.firstWhere((r) => r.id == id),
+          boughtAt: now,
+          used: used,
+          usedAt: used ? now : null,
+        );
+    // Urutan tampil: yang terakhir ditambahkan muncul paling atas.
+    list.add(make(4, used: true));
+    list.add(make(1));
+    list.add(make(11));
+    list.add(make(5));
     notifyListeners();
   }
 }
