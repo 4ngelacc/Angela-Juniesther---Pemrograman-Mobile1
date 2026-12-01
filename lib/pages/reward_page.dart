@@ -7,10 +7,10 @@ import '../services/claim_service.dart';
 import '../services/reward_service.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/home_widgets.dart';
-import '../widgets/reward_dialogs.dart';
 import '../widgets/reward_widgets.dart';
 import 'katalog_reward_page.dart';
 import 'reward_detail_page.dart';
+import 'voucher_detail_page.dart';
 import 'voucher_saya_page.dart';
 
 /// 1. Reward: poin, Katalog Reward, Voucher Saya, Voucher Aktif,
@@ -32,6 +32,13 @@ class RewardPage extends StatelessWidget {
 
   void _openVoucherSaya(BuildContext context) => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => VoucherSayaPage(user: user)),
+      );
+
+  void _openVoucherDetail(BuildContext context, UserVoucher voucher) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => VoucherDetailPage(user: user, voucher: voucher),
+        ),
       );
 
   void _openDetail(BuildContext context, Reward reward) =>
@@ -147,7 +154,7 @@ class RewardPage extends StatelessWidget {
                     itemBuilder: (context, i) => VoucherTicket(
                       reward: active[i].reward,
                       color: voucherColorAt(i),
-                      onPakai: () => showVoucherCode(context, active[i], i),
+                      onPakai: () => _openVoucherDetail(context, active[i]),
                     ),
                   ),
                 ),
