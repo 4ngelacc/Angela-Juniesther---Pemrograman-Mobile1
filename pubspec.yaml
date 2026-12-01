@@ -41,6 +41,9 @@ dependencies:
   mobile_scanner: ^7.0.0
   permission_handler: ^12.0.0
 
+  # QR code voucher (halaman Detail Voucher)
+  qr_flutter: ^4.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
