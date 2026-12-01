@@ -4,6 +4,7 @@ import '../core/app_theme.dart';
 import '../services/reward_service.dart';
 import 'design_frame.dart';
 import 'reward_widgets.dart';
+import 'tuurn_graphics.dart';
 
 /// Dialog yang ukurannya mengikuti skala desain (lebar acuan 412px),
 /// supaya sama persis dengan halaman lain.
@@ -50,10 +51,14 @@ const BoxDecoration _dialogCard = BoxDecoration(
   ],
 );
 
-Future<T?> _show<T>(BuildContext context, Widget Function(BuildContext) builder) {
+Future<T?> _show<T>(
+  BuildContext context,
+  Widget Function(BuildContext) builder, {
+  bool barrierDismissible = true,
+}) {
   return showGeneralDialog<T>(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: barrierDismissible,
     barrierLabel: 'Tutup',
     barrierColor: const Color(0x33000000),
     transitionDuration: const Duration(milliseconds: 150),
@@ -294,3 +299,120 @@ Future<void> showVoucherCode(
         BuildContext context, UserVoucher voucher, int index) =>
     showVoucherCodeDialog(context,
         voucher: voucher, color: voucherColorAt(index));
+
+// ---------------------------------------------------------------------------
+// Popup "Voucher Berhasil Dipakai" (muncul di halaman Detail Voucher setelah
+// voucher berhasil dipakai di kasir)
+// ---------------------------------------------------------------------------
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// "25 Nov 2026, 14.30"
+String _formatDateTime(DateTime d) =>
+    '${formatDateLong(d)}, ${_two(d.hour)}.${_two(d.minute)}';
+
+/// Selesai ditutup lewat tombol "Selesai" (tidak bisa ditutup dengan
+/// menekan area luar, supaya user pasti melihat konfirmasinya).
+Future<void> showVoucherUsedDialog(
+  BuildContext context, {
+  required UserVoucher voucher,
+}) {
+  final reward = voucher.reward;
+  final usedAt = voucher.usedAt ?? DateTime.now();
+
+  Widget row(double top, String label, String value) => Positioned(
+        left: 50,
+        right: 47,
+        top: top,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: inter(size: 14)),
+            Text(value, style: inter(size: 14, weight: FontWeight.w600)),
+          ],
+        ),
+      );
+
+  return _show<void>(
+    context,
+    (ctx) => _ScaledDialog(
+      width: 321,
+      height: 372,
+      child: Container(
+        decoration: _dialogCard,
+        child: Stack(
+          children: [
+            // Badge centang
+            const Positioned(
+              left: 112.5,
+              top: 30,
+              child: SuccessBadge(size: 96),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 140,
+              child: Center(
+                child: Text('Voucher Berhasil Dipakai!',
+                    style: inter(size: 20, weight: FontWeight.w600)),
+              ),
+            ),
+            Positioned(
+              left: 24,
+              right: 24,
+              top: 172,
+              child: Text(
+                '${reward.ticketTitle} | ${reward.outlet}',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: inter(size: 12, color: const Color(0xFF666666)),
+              ),
+            ),
+            // Kartu rincian
+            Positioned(
+              left: 28,
+              top: 204,
+              width: 268,
+              height: 90,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x40000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 2)),
+                  ],
+                ),
+              ),
+            ),
+            row(221, 'Kode', voucher.code),
+            const Positioned(
+              left: 43,
+              right: 40,
+              top: 249,
+              height: 1,
+              child: ColoredBox(color: Color(0xFFE5E5E5)),
+            ),
+            row(263, 'Waktu', _formatDateTime(usedAt)),
+            // Tombol
+            Positioned(
+              left: 26,
+              top: 316,
+              width: 269,
+              height: 40,
+              child: _DialogButton(
+                label: 'Selesai',
+                green: true,
+                onTap: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+    barrierDismissible: false,
+  );
+}
