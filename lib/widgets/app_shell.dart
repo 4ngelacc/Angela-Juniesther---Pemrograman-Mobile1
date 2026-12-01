@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../services/auth_service.dart';
@@ -132,7 +133,13 @@ class TuurnScaffold extends StatelessWidget {
   }
 }
 
-class _BottomNav extends StatelessWidget {
+/// Navigasi bawah (interaktif):
+/// - pill hijau + garis kuning di atasnya GESER mengikuti tab yang disentuh
+/// - ikon membesar (bouncy) saat aktif, mengecil saat ditekan
+/// - ikon outline <-> solid berganti dengan animasi scale + fade
+/// - tombol Scan: efek denyut (pulse), mengecil saat ditekan, ada glow hijau
+/// - getaran halus (haptic) saat tap
+class _BottomNav extends StatefulWidget {
   const _BottomNav({
     required this.current,
     required this.onTap,
@@ -143,13 +150,71 @@ class _BottomNav extends StatelessWidget {
   final ValueChanged<NavTab> onTap;
   final VoidCallback onScanLongPress;
 
-  static const _inactive = Color(0xFFCCCCCC);
+  @override
+  State<_BottomNav> createState() => _BottomNavState();
+}
 
-  /// Ikon tab: tab aktif = SOLID hijau, tab lain = OUTLINE abu.
+class _BottomNavState extends State<_BottomNav> with TickerProviderStateMixin {
+  static const Color _inactive = Color(0xFFCCCCCC);
+  static const Color _activeColor = AppColors.link; // hijau tua dari palet
+
+  /// Posisi tengah (x) tiap tab pada koordinat desain 412px.
+  static const Map<NavTab, double> _cx = {
+    NavTab.home: 46,
+    NavTab.merchant: 127,
+    NavTab.reward: 285,
+    NavTab.profile: 356,
+  };
+
+  // Animasi muncul pertama kali (pill + garis indikator "pop in").
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+  );
+  late final Animation<double> _introScale =
+      CurvedAnimation(parent: _intro, curve: Curves.easeOutBack);
+
+  // Denyut halus di belakang tombol Scan.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  NavTab? _preview; // tab yang baru disentuh (pill langsung geser ke sini)
+  NavTab? _pressed; // tab yang sedang ditekan
+  bool _scanPressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.forward();
+    _pulse.repeat();
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  void _handleTap(NavTab tab) {
+    HapticFeedback.selectionClick();
+    if (tab != widget.current) {
+      setState(() => _preview = tab);
+      // Kalau halaman tujuan belum tersedia (tetap di halaman ini),
+      // pill kembali ke tab yang sebenarnya aktif.
+      Future.delayed(const Duration(milliseconds: 450), () {
+        if (mounted) setState(() => _preview = null);
+      });
+    }
+    widget.onTap(tab);
+  }
+
+  /// Ikon tab: tab aktif = SOLID, tab lain = OUTLINE.
   Widget _icon(NavTab tab, bool active, String asset, double iconW, Color color) {
     switch (tab) {
       case NavTab.home:
-        // Aktif: PNG rumah solid. Tidak aktif: rumah outline (digambar).
         return active
             ? Image.asset(asset,
                 width: iconW, height: 25, color: color, fit: BoxFit.contain)
@@ -158,7 +223,6 @@ class _BottomNav extends StatelessWidget {
                 painter: _OutlineHomePainter(color),
               );
       case NavTab.merchant:
-        // Aktif: toko solid (digambar). Tidak aktif: PNG outline.
         return active
             ? CustomPaint(
                 size: Size(iconW, 25),
@@ -167,7 +231,6 @@ class _BottomNav extends StatelessWidget {
             : Image.asset(asset,
                 width: iconW, height: 25, color: color, fit: BoxFit.contain);
       case NavTab.reward:
-        // Aktif: hadiah solid (digambar). Tidak aktif: PNG outline.
         return active
             ? CustomPaint(
                 size: Size(iconW, 25),
@@ -176,7 +239,6 @@ class _BottomNav extends StatelessWidget {
             : Image.asset(asset,
                 width: iconW, height: 25, color: color, fit: BoxFit.contain);
       case NavTab.profile:
-        // Aktif: orang solid (digambar). Tidak aktif: PNG outline.
         return active
             ? CustomPaint(
                 size: Size(iconW, 25),
@@ -190,27 +252,59 @@ class _BottomNav extends StatelessWidget {
   }
 
   Widget _item(NavTab tab, String label, String asset, double cx, double iconW) {
-    final active = tab == current;
-    final color = active ? AppColors.brandGreen : _inactive;
+    final active = tab == (_preview ?? widget.current);
+    final pressed = _pressed == tab;
+    final color = active ? _activeColor : _inactive;
+
     return Positioned(
       left: cx - 40,
-      top: 46,
+      top: 42,
       width: 80,
-      height: 63,
+      height: 67,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(tab),
+        onTapDown: (_) => setState(() => _pressed = tab),
+        onTapUp: (_) => setState(() => _pressed = null),
+        onTapCancel: () => setState(() => _pressed = null),
+        onTap: () => _handleTap(tab),
         child: Column(
           children: [
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 25,
-              width: iconW,
-              child: _icon(tab, active, asset, iconW, color),
+            const SizedBox(height: 12),
+            AnimatedScale(
+              scale: pressed ? 0.82 : (active ? 1.1 : 1.0),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: SizedBox(
+                height: 25,
+                width: iconW,
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: color),
+                  duration: const Duration(milliseconds: 250),
+                  builder: (context, c, _) => AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    transitionBuilder: (child, anim) => ScaleTransition(
+                      scale: anim,
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey<bool>(active),
+                      child: _icon(tab, active, asset, iconW, c ?? color),
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 4),
-            Text(label,
-                style: inter(size: 12, color: color, height: 14 / 12)),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 220),
+              style: inter(
+                size: 12,
+                weight: active ? FontWeight.w600 : FontWeight.w400,
+                color: color,
+                height: 14 / 12,
+              ),
+              child: Text(label),
+            ),
           ],
         ),
       ),
@@ -219,51 +313,136 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final target = _preview ?? widget.current;
+    final targetX = _cx[target];
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Bar putih
-        const Positioned(
-          left: 0,
-          right: 0,
-          top: 40,
-          bottom: 0,
-          child: ColoredBox(color: Colors.white),
+        // Bar putih melengkung + tonjolan di belakang tombol Scan + shadow lembut
+        const Positioned.fill(
+          child: CustomPaint(painter: _NavBarPainter()),
         ),
-        // Cincin putih di belakang tombol Scan
-        Positioned(
-          left: 206 - 37.5,
-          top: 0.5,
-          child: Container(
-            width: 75,
-            height: 75,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
+
+        if (targetX != null) ...[
+          // Pill hijau di belakang ikon aktif (geser antar tab)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            left: targetX - 32,
+            top: 50.5,
+            width: 64,
+            height: 32,
+            child: FadeTransition(
+              opacity: _intro,
+              child: ScaleTransition(
+                scale: _introScale,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.brandGreen.withValues(alpha: 0.32),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          // Garis kuning kecil di tepi atas bar (indikator tab)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            left: targetX - 11,
+            top: 40,
+            width: 22,
+            height: 3.5,
+            child: FadeTransition(
+              opacity: _intro,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.yellow,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+
         _item(NavTab.home, 'Home', 'assets/images/nav_home.png', 46, 25),
         _item(NavTab.merchant, 'Merchant', 'assets/images/nav_merchant.png', 127, 28),
         _item(NavTab.reward, 'Reward', 'assets/images/nav_reward.png', 285, 25),
         _item(NavTab.profile, 'Profile', 'assets/images/nav_profile.png', 356, 25),
+
+        // Denyut di belakang tombol Scan
+        Positioned(
+          left: 176,
+          top: 8,
+          width: 60,
+          height: 60,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, _) {
+                final t = Curves.easeOut.transform(_pulse.value);
+                return Opacity(
+                  opacity: (0.35 * (1 - t)).clamp(0.0, 1.0),
+                  child: Transform.scale(
+                    scale: 1 + 0.5 * t,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.brandGreen,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+
         // Tombol Scan
         Positioned(
           left: 176,
           top: 8,
           child: GestureDetector(
-            onTap: () => onTap(NavTab.scan),
-            onLongPress: onScanLongPress,
-            child: Container(
-              width: 60,
-              height: 60,
-              decoration: const BoxDecoration(
-                color: Color(0xFFA8DE8A),
-                shape: BoxShape.circle,
+            onTapDown: (_) => setState(() => _scanPressed = true),
+            onTapUp: (_) => setState(() => _scanPressed = false),
+            onTapCancel: () => setState(() => _scanPressed = false),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              widget.onTap(NavTab.scan);
+            },
+            onLongPress: () {
+              HapticFeedback.mediumImpact();
+              widget.onScanLongPress();
+            },
+            child: AnimatedScale(
+              scale: _scanPressed ? 0.9 : 1.0,
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOutBack,
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFC4EBAC), AppColors.brandGreen],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.brandGreen.withValues(alpha: 0.55),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Image.asset('assets/images/ic_qr.png',
+                    width: 28, height: 28, color: AppColors.dark),
               ),
-              alignment: Alignment.center,
-              child: Image.asset('assets/images/ic_qr.png',
-                  width: 28, height: 28, color: AppColors.dark),
             ),
           ),
         ),
@@ -273,7 +452,10 @@ class _BottomNav extends StatelessWidget {
           width: 80,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => onTap(NavTab.scan),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              widget.onTap(NavTab.scan);
+            },
             child: Text('Scan',
                 textAlign: TextAlign.center,
                 style: inter(size: 12, color: _inactive, height: 14 / 12)),
@@ -283,6 +465,45 @@ class _BottomNav extends StatelessWidget {
     );
   }
 }
+
+/// Bar putih dengan sudut atas melengkung + tonjolan bulat di tengah
+/// (tempat tombol Scan) + bayangan lembut ke atas.
+class _NavBarPainter extends CustomPainter {
+  const _NavBarPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bar = Path()
+      ..addRRect(RRect.fromLTRBAndCorners(
+        0,
+        40,
+        size.width,
+        size.height,
+        topLeft: const Radius.circular(26),
+        topRight: const Radius.circular(26),
+      ));
+    final bump = Path()
+      ..addOval(Rect.fromCircle(
+        center: Offset(size.width / 2, 38),
+        radius: 37.5,
+      ));
+    final shape = Path.combine(PathOperation.union, bar, bump);
+
+    // Bayangan lembut
+    canvas.drawPath(
+      shape.shift(const Offset(0, -2)),
+      Paint()
+        ..color = const Color(0x24333331)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    // Badan bar
+    canvas.drawPath(shape, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavBarPainter old) => false;
+}
+
 
 // ---------------------------------------------------------------------------
 // Ikon navigasi yang digambar langsung (outline abu / solid hijau)
