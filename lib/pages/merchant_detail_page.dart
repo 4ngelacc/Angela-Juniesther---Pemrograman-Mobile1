@@ -98,13 +98,6 @@ class MerchantDetailPage extends StatelessWidget {
                           child: Center(child: _HeartIcon(active: fav, size: 24)),
                         ),
                       ),
-                      const Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 1,
-                        child: ColoredBox(color: Color(0x1A000000)),
-                      ),
                     ],
                   ),
                 ),

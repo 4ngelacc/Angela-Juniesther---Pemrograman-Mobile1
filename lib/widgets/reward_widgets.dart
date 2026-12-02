@@ -7,6 +7,7 @@ import '../core/app_theme.dart';
 import '../services/auth_service.dart';  
 import '../services/reward_service.dart';
 import 'home_widgets.dart';
+import 'page_header.dart';
 import 'profile_widgets.dart';   
 
 /// Abu-abu teks kecil (nama outlet, dst) pada desain Reward.
@@ -26,30 +27,8 @@ List<Widget> buildRewardHeader({
   required BuildContext context,
   required String title,
   bool showBack = true,
-}) {
-  return [
-    if (showBack)
-      Positioned(
-        left: 20,
-        top: 53,
-        width: 44,
-        height: 36,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).maybePop(),
-          child: const Center(
-            child: Icon(Icons.arrow_back, size: 26, color: AppColors.dark),
-          ),
-        ),
-      ),
-    Positioned(
-      left: 0,
-      right: 0,
-      top: 59,
-      child: Center(child: Text(title, style: inter(size: 20))),
-    ),
-  ];
-}
+}) =>
+    buildPageHeader(context: context, title: title, showBack: showBack);
 
 /// Kartu "Points kamu" + avatar bulat. [avatarColor]: kuning (Reward) /
 /// hijau (Katalog Reward).

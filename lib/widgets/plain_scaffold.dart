@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import 'design_frame.dart';
 import 'glow_background.dart';
+import 'page_header.dart';
 
 const Color _yellowGlow = Color(0xFFFDEEAE);
 const Color _greenGlow = Color(0xFFE0FDE2);
@@ -136,31 +137,16 @@ class RectButton extends StatelessWidget {
 }
 
 /// Header sederhana: ikon di kiri (panah / silang) + judul di tengah.
+/// Memakai panel putih yang sama dengan header halaman lain.
 List<Widget> buildSimpleHeader({
   required BuildContext context,
   required String title,
-  IconData icon = Icons.arrow_back,
+  IconData icon = Icons.arrow_back_rounded,
   Color? color,
-}) {
-  return [
-    Positioned(
-      left: 20,
-      top: 53,
-      width: 44,
-      height: 36,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).maybePop(),
-        child: Center(child: Icon(icon, size: 26, color: AppColors.dark)),
-      ),
-    ),
-    Positioned(
-      left: 0,
-      right: 0,
-      top: 59,
-      child: Center(
-        child: Text(title, style: inter(size: 18, color: color ?? AppColors.dark)),
-      ),
-    ),
-  ];
-}
+}) =>
+    buildPageHeader(
+      context: context,
+      title: title,
+      icon: icon,
+      titleColor: color,
+    );

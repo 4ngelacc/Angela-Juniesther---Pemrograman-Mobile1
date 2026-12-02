@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/claim_service.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/home_widgets.dart';
+import '../widgets/page_header.dart';
 
 /// Warna diagram lingkaran: hijau, kuning, abu muda ("Lainnya").
 const List<Color> kOutletColors = [
@@ -63,29 +64,7 @@ class _ImpactPageState extends State<ImpactPage> {
           user: widget.user,
           current: NavTab.home,
           children: [
-            // Header
-            Positioned(
-              left: 24,
-              top: 50,
-              width: 44,
-              height: 44,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).maybePop(),
-                child: const Center(
-                  child: Icon(Icons.arrow_back, size: 26, color: AppColors.dark),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 10,
-              right: 0,
-              top: 59,
-              child: Center(
-                child: Text('Dampak Lingkungan',
-                    style: inter(size: 18, weight: FontWeight.w500)),
-              ),
-            ),
+            ...buildPageHeader(context: context, title: 'Dampak Lingkungan'),
 
             // Pemilih bulan
             Positioned(
