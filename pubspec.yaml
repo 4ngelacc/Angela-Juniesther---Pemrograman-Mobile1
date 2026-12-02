@@ -44,6 +44,9 @@ dependencies:
   # QR code voucher (halaman Detail Voucher)
   qr_flutter: ^4.1.0
 
+  # Pilih foto profil dari galeri (halaman Ubah Profil)
+  image_picker: ^1.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
