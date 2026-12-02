@@ -26,7 +26,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ClaimService.instance,
+      listenable: Listenable.merge([ClaimService.instance, AuthService.instance]),
       builder: (context, _) {
         final service = ClaimService.instance;
         final hasData = service.hasClaims(user);
