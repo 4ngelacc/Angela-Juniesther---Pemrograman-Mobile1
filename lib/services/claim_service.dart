@@ -98,6 +98,19 @@ class ClaimService extends ChangeNotifier {
   /// alur tukar voucher bisa dicoba.
   final Map<String, int> _demoBonus = {};
 
+  /// Dipanggil saat user mengganti email (Ubah Profil): data klaim & poin
+  /// ikut pindah ke email baru supaya tidak hilang.
+  void moveUser(String oldEmail, String newEmail) {
+    final from = oldEmail.toLowerCase();
+    final to = newEmail.toLowerCase();
+    if (from == to) return;
+    final items = _byUser.remove(from);
+    if (items != null) _byUser[to] = items;
+    final bonus = _demoBonus.remove(from);
+    if (bonus != null) _demoBonus[to] = bonus;
+    notifyListeners();
+  }
+
   int pointsOf(AppUser u) =>
       kWelcomePoints +
       (_demoBonus[u.email.toLowerCase()] ?? 0) +

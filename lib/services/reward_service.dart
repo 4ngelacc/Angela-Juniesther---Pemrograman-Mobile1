@@ -382,6 +382,17 @@ class RewardService extends ChangeNotifier {
     return voucher;
   }
 
+  /// Dipanggil saat user mengganti email (Ubah Profil): voucher ikut pindah
+  /// ke email baru.
+  void moveUser(String oldEmail, String newEmail) {
+    final from = oldEmail.toLowerCase();
+    final to = newEmail.toLowerCase();
+    if (from == to) return;
+    final items = _byUser.remove(from);
+    if (items != null) _byUser[to] = items;
+    notifyListeners();
+  }
+
   void reset(AppUser u) {
     _list(u).clear();
     notifyListeners();

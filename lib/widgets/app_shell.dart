@@ -7,6 +7,7 @@ import '../core/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/claim_service.dart';
 import '../services/reward_service.dart';
+import '../pages/profile_page.dart';
 import '../pages/reward_page.dart';
 import 'design_frame.dart';
 import 'glow_background.dart';
@@ -64,10 +65,19 @@ class TuurnScaffold extends StatelessWidget {
           Navigator.of(context).push(RewardPage.route(user));
         }
         break;
+      case NavTab.profile:
+        if (current == NavTab.profile) {
+          // Sudah di area Profil: kembali ke halaman Profil utama.
+          Navigator.of(context).popUntil(
+            (r) => r.isFirst || r.settings.name == ProfilePage.routeName,
+          );
+        } else {
+          Navigator.of(context).push(ProfilePage.route(user));
+        }
+        break;
       default:
         final name = {
           NavTab.merchant: 'Merchant',
-          NavTab.profile: 'Profile',
         }[tab]!;
         messenger
           ..hideCurrentSnackBar()
