@@ -141,7 +141,7 @@ class RectButton extends StatelessWidget {
 List<Widget> buildSimpleHeader({
   required BuildContext context,
   required String title,
-  IconData icon = Icons.arrow_back_rounded,
+  IconData icon = Icons.arrow_back,
   Color? color,
 }) =>
     buildPageHeader(
