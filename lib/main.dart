@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/app_theme.dart';
-import 'pages/login_page.dart';
+import 'pages/splash_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,7 +57,8 @@ class TuurnApp extends StatelessWidget {
           ),
         );
       },
-      home: const LoginPage(),
+      // Splash -> Onboarding (pertama kali) -> Login
+      home: const SplashPage(),
     );
   }
 }
