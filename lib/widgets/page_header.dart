@@ -15,8 +15,9 @@ const bool kForceFakeStatusBar = false;
 /// Header halaman sesuai desain: bar putih datar dari paling atas layar
 /// (status bar ikut putih) + panah kembali polos + judul di tengah.
 ///
-/// Panggil PALING PERTAMA di daftar `children` (supaya bar berada di
-/// belakang konten lain). Koordinat mengikuti desain 412 x 917.
+/// Panggil PALING PERTAMA di daftar `children`. [TuurnScaffold] dan
+/// [PlainScaffold] otomatis memindahkannya ke lapisan atas yang TIDAK ikut
+/// ter-scroll (header menempel).
 List<Widget> buildPageHeader({
   required BuildContext context,
   required String title,
@@ -24,43 +25,145 @@ List<Widget> buildPageHeader({
   IconData icon = Icons.arrow_back,
   Color? titleColor,
 }) {
-  final hasSystemStatusBar = MediaQuery.paddingOf(context).top > 0;
-  final showFakeStatusBar = kForceFakeStatusBar || !hasSystemStatusBar;
-
   return [
-    // Bar putih. Dibuat memanjang ke atas supaya area status bar ikut putih.
-    const Positioned(
-      left: 0,
-      width: kDesignWidth,
-      top: -400,
-      height: 400 + kHeaderBottom,
-      child: _HeaderBar(),
-    ),
-    if (showFakeStatusBar) ..._fakeStatusBar(),
-    if (showBack)
-      Positioned(
-        left: 20,
-        top: 53,
-        width: 44,
-        height: 36,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).maybePop(),
-          child: Center(child: Icon(icon, size: 26, color: AppColors.dark)),
-        ),
-      ),
-    Positioned(
-      left: 0,
-      right: 0,
-      top: 59,
-      child: Center(
-        child: Text(
-          title,
-          style: inter(size: 20, color: titleColor ?? AppColors.dark),
-        ),
-      ),
+    PageHeader(
+      title: title,
+      icon: icon,
+      titleColor: titleColor,
+      onBack: showBack ? () => Navigator.of(context).maybePop() : null,
     ),
   ];
+}
+
+/// Penanda header / status bar. Isinya digambar oleh scaffold di lapisan
+/// yang menempel di atas (tidak ikut scroll). Kalau dipakai di Stack biasa
+/// (tanpa scaffold), ia menggambar dirinya sendiri di tempat.
+class PageHeader extends StatelessWidget {
+  /// Header lengkap: bar putih + status bar + panah kembali + judul.
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.icon = Icons.arrow_back,
+    this.titleColor,
+  }) : statusBarOnly = false;
+
+  /// Hanya status bar (jam, sinyal, wifi, baterai) dengan latar TRANSPARAN.
+  /// Dipakai di Beranda.
+  const PageHeader.statusBar({super.key})
+      : title = '',
+        onBack = null,
+        icon = Icons.arrow_back,
+        titleColor = null,
+        statusBarOnly = true;
+
+  final String title;
+  final VoidCallback? onBack;
+  final IconData icon;
+  final Color? titleColor;
+  final bool statusBarOnly;
+
+  /// Lapisan-lapisan (Positioned) dalam koordinat desain 412 px.
+  List<Widget> layers(BuildContext context) {
+    final hasSystemStatusBar = MediaQuery.paddingOf(context).top > 0;
+    final showFakeStatusBar = kForceFakeStatusBar || !hasSystemStatusBar;
+
+    return [
+      if (!statusBarOnly)
+        // Bar putih. Memanjang ke atas supaya area status bar ikut putih.
+        const Positioned(
+          left: 0,
+          width: kDesignWidth,
+          top: -400,
+          height: 400 + kHeaderBottom,
+          child: _HeaderBar(),
+        ),
+      if (showFakeStatusBar) ..._fakeStatusBar(),
+      if (!statusBarOnly && onBack != null)
+        Positioned(
+          left: 20,
+          top: 53,
+          width: 44,
+          height: 36,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onBack,
+            child: Center(child: Icon(icon, size: 26, color: AppColors.dark)),
+          ),
+        ),
+      if (!statusBarOnly)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 59,
+          child: Center(
+            child: Text(
+              title,
+              style: inter(size: 20, color: titleColor ?? AppColors.dark),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Dipakai kalau TIDAK di dalam scaffold (mis. Detail Merchant).
+    return Positioned.fill(
+      child: Stack(clipBehavior: Clip.none, children: layers(context)),
+    );
+  }
+}
+
+/// Hasil pemisahan: konten yang di-scroll vs header yang menempel.
+class StickySplit {
+  const StickySplit(this.content, this.headers);
+
+  final List<Widget> content;
+  final List<PageHeader> headers;
+}
+
+StickySplit splitStickyHeaders(List<Widget> children) {
+  final content = <Widget>[];
+  final headers = <PageHeader>[];
+  for (final c in children) {
+    if (c is PageHeader) {
+      headers.add(c);
+    } else {
+      content.add(c);
+    }
+  }
+  return StickySplit(content, headers);
+}
+
+/// Lapisan header yang menempel di atas layar (tidak ikut scroll).
+/// [extraTop] sama dengan yang dipakai scaffold untuk menggeser konten.
+Widget buildStickyHeaderLayer({
+  required List<PageHeader> headers,
+  required double extraTop,
+}) {
+  return Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    child: Padding(
+      padding: EdgeInsets.only(top: extraTop),
+      child: FittedBox(
+        fit: BoxFit.fitWidth,
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: kDesignWidth,
+          height: kHeaderBottom,
+          child: Builder(
+            builder: (context) => Stack(
+              clipBehavior: Clip.none,
+              children: [for (final h in headers) ...h.layers(context)],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _HeaderBar extends StatelessWidget {

@@ -70,21 +70,36 @@ class PlainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extraTop = math.max(MediaQuery.paddingOf(context).top - 24, 0.0);
+
+    // Header / status bar dipisah dari konten supaya TIDAK ikut ter-scroll.
+    final split = splitStickyHeaders(children);
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: GlowBackground(
         glows: glows,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.only(top: extraTop),
-          child: FittedBox(
-            fit: BoxFit.fitWidth,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: kDesignWidth,
-              height: designHeight,
-              child: Stack(clipBehavior: Clip.none, children: children),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: extraTop),
+                child: FittedBox(
+                  fit: BoxFit.fitWidth,
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: kDesignWidth,
+                    height: designHeight,
+                    child: Stack(clipBehavior: Clip.none, children: split.content),
+                  ),
+                ),
+              ),
             ),
-          ),
+            if (split.headers.isNotEmpty)
+              buildStickyHeaderLayer(
+                headers: split.headers,
+                extraTop: extraTop,
+              ),
+          ],
         ),
       ),
     );

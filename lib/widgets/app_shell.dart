@@ -12,6 +12,7 @@ import '../pages/profile_page.dart';
 import '../pages/reward_page.dart';
 import 'design_frame.dart';
 import 'glow_background.dart';
+import 'page_header.dart';
 import '../pages/scan_page.dart';
 
 enum NavTab { home, merchant, scan, reward, profile }
@@ -98,6 +99,9 @@ class TuurnScaffold extends StatelessWidget {
     // status bar lebih tinggi, konten digeser sedikit.
     final extraTop = math.max(MediaQuery.paddingOf(context).top - 24, 0.0);
 
+    // Header / status bar dipisah dari konten supaya TIDAK ikut ter-scroll.
+    final split = splitStickyHeaders(children);
+
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
@@ -114,11 +118,17 @@ class TuurnScaffold extends StatelessWidget {
                   child: SizedBox(
                     width: kDesignWidth,
                     height: designHeight,
-                    child: Stack(clipBehavior: Clip.none, children: children),
+                    child: Stack(clipBehavior: Clip.none, children: split.content),
                   ),
                 ),
               ),
             ),
+            // Header menempel di atas (tidak ikut scroll)
+            if (split.headers.isNotEmpty)
+              buildStickyHeaderLayer(
+                headers: split.headers,
+                extraTop: extraTop,
+              ),
             Positioned(
               left: 0,
               right: 0,

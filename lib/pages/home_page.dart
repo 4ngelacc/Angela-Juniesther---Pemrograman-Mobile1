@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/claim_service.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/home_widgets.dart';
+import '../widgets/page_header.dart';
 import 'impact_page.dart';
 
 /// Beranda.
@@ -35,7 +36,9 @@ class HomePage extends StatelessWidget {
           user: user,
           current: NavTab.home,
           children: [
-              ...buildHomeHeader(
+            // Status bar (latar transparan, menempel di atas)
+            const PageHeader.statusBar(),
+            ...buildHomeHeader(
               firstName: user.firstName,
               user: user,
               points: service.pointsOf(user),
