@@ -70,13 +70,17 @@ class ProfileAvatar extends StatelessWidget {
     required this.size,
     required this.avatarId,
     this.photoBytes,
-    this.shadow = true,
+        this.shadow = true,
+    this.background,        // <-- TAMBAH
   });
 
   final double size;
   final String avatarId;
   final Uint8List? photoBytes;
   final bool shadow;
+
+ 
+  final Color? background;  
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +119,7 @@ class ProfileAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: option.background,
+                color: background ?? option.background,
         shape: BoxShape.circle,
         boxShadow: shadow ? kFieldShadow : null,
       ),
