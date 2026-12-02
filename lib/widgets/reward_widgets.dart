@@ -56,6 +56,7 @@ List<Widget> buildRewardHeader({
 List<Widget> buildRewardPointsCard({
   required int points,
   required Color avatarColor,
+  required AppUser user,
 }) {
   return [
     Positioned(
@@ -89,29 +90,18 @@ List<Widget> buildRewardPointsCard({
         ),
       ),
     ),
-    Positioned(
+        Positioned(
       left: 293,
       top: 130,
       width: 77,
       height: 77,
-      child: Container(
-        decoration: BoxDecoration(
-          color: avatarColor,
-          shape: BoxShape.circle,
-          boxShadow: kFieldShadow,
-        ),
-        child: ClipOval(
-          child: Stack(
-            children: [
-              Positioned(
-                left: -2.5,
-                top: -9,
-                width: 83,
-                child: Image.asset('assets/images/avatar.png'),
-              ),
-            ],
-          ),
-        ),
+      child: ProfileAvatar(
+        size: 77,
+        avatarId: user.avatarId,
+        photoBytes: user.photoBytes,
+        background: (user.avatarId == kDefaultAvatarId && user.photoBytes == null)
+            ? avatarColor
+            : null,
       ),
     ),
   ];

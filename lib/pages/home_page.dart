@@ -35,8 +35,9 @@ class HomePage extends StatelessWidget {
           user: user,
           current: NavTab.home,
           children: [
-            ...buildHomeHeader(
+              ...buildHomeHeader(
               firstName: user.firstName,
+              user: user,
               points: service.pointsOf(user),
             ),
             if (hasData)

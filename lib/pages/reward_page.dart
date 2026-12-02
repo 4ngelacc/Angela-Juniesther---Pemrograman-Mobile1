@@ -69,7 +69,11 @@ class RewardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([ClaimService.instance, RewardService.instance]),
+            listenable: Listenable.merge([
+        ClaimService.instance,
+        RewardService.instance,
+        AuthService.instance,
+      ]),
       builder: (context, _) {
         final points = ClaimService.instance.pointsOf(user);
         final rewards = RewardService.instance;
@@ -83,7 +87,7 @@ class RewardPage extends StatelessWidget {
             ...buildRewardHeader(
                 context: context, title: 'Reward', showBack: false),
             ...buildRewardPointsCard(
-                points: points, avatarColor: AppColors.yellow),
+                                points: points, avatarColor: AppColors.yellow, user: user),
 
             // Katalog Reward & Voucher Saya
             Positioned(

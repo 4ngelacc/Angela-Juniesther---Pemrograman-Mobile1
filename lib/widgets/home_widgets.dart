@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../services/auth_service.dart';       
+import 'profile_widgets.dart';                
 
 /// Warna teks sekunder dari desain.
 const Color kSubtle = Color(0xFF7F7F7F);
@@ -48,6 +50,7 @@ class SectionTitle extends StatelessWidget {
 List<Widget> buildHomeHeader({
   required String firstName,
   required int points,
+   AppUser? user,
   VoidCallback? onBell,
 }) {
   return [
@@ -102,13 +105,28 @@ List<Widget> buildHomeHeader({
         ),
       ),
     ),
-    // Karakter (di atas kartu)
-    Positioned(
-      left: 248,
-      top: 84,
-      width: 148,
-      height: 166,
-      child: Image.asset('assets/images/avatar.png', fit: BoxFit.fill),
-    ),
+        // Karakter (di atas kartu). Avatar karakter bawaan = tampil seperti desain;
+    // kalau user pilih avatar lain / foto galeri, tampil sebagai lingkaran.
+    if (user == null ||
+        (user.photoBytes == null && avatarById(user.avatarId).isCharacter))
+      Positioned(
+        left: 248,
+        top: 84,
+        width: 148,
+        height: 166,
+        child: Image.asset('assets/images/avatar.png', fit: BoxFit.fill),
+      )
+    else
+      Positioned(
+        left: 290,
+        top: 114,
+        width: 100,
+        height: 100,
+        child: ProfileAvatar(
+          size: 100,
+          avatarId: user.avatarId,
+          photoBytes: user.photoBytes,
+        ),
+      ),
   ];
 }

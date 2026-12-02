@@ -87,7 +87,11 @@ class _KatalogRewardPageState extends State<KatalogRewardPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([ClaimService.instance, RewardService.instance]),
+            listenable: Listenable.merge([
+        ClaimService.instance,
+        RewardService.instance,
+        AuthService.instance,
+      ]),
       builder: (context, _) {
         final points = ClaimService.instance.pointsOf(widget.user);
         final items = RewardService.instance.filter(_filter);
@@ -104,7 +108,7 @@ class _KatalogRewardPageState extends State<KatalogRewardPage> {
           children: [
             ...buildRewardHeader(context: context, title: 'Katalog Reward'),
             ...buildRewardPointsCard(
-                points: points, avatarColor: AppColors.green),
+                                points: points, avatarColor: AppColors.green, user: widget.user),
             for (final t in _tabs) _tab(t),
             for (var i = 0; i < items.length; i++)
               Positioned(
