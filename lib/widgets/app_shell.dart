@@ -7,6 +7,7 @@ import '../core/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/claim_service.dart';
 import '../services/reward_service.dart';
+import '../pages/merchant_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/reward_page.dart';
 import 'design_frame.dart';
@@ -32,6 +33,7 @@ class TuurnScaffold extends StatelessWidget {
     required this.children,
     this.designHeight = 917,
     this.glows,
+    this.resizeToAvoidBottomInset = true,
   });
 
   final AppUser user;
@@ -42,8 +44,10 @@ class TuurnScaffold extends StatelessWidget {
   /// Background glow. Default: preset login (kuning kanan-atas, hijau kiri-bawah).
   final List<GlowSpec>? glows;
 
+  /// `false` = keyboard menimpa halaman (navigasi tidak ikut naik).
+  final bool resizeToAvoidBottomInset;
+
   void _onTab(BuildContext context, NavTab tab) {
-    final messenger = ScaffoldMessenger.of(context);
     switch (tab) {
       case NavTab.home:
         if (current != NavTab.home) {
@@ -54,6 +58,16 @@ class TuurnScaffold extends StatelessWidget {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => ScanPage(user: user)),
         );
+        break;
+      case NavTab.merchant:
+        if (current == NavTab.merchant) {
+          // Sudah di area Merchant: kembali ke daftar Merchant.
+          Navigator.of(context).popUntil(
+            (r) => r.isFirst || r.settings.name == MerchantPage.routeName,
+          );
+        } else {
+          Navigator.of(context).push(MerchantPage.route(user));
+        }
         break;
       case NavTab.reward:
         if (current == NavTab.reward) {
@@ -75,13 +89,6 @@ class TuurnScaffold extends StatelessWidget {
           Navigator.of(context).push(ProfilePage.route(user));
         }
         break;
-      default:
-        final name = {
-          NavTab.merchant: 'Merchant',
-        }[tab]!;
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text('Halaman $name belum tersedia')));
     }
   }
 
@@ -93,6 +100,7 @@ class TuurnScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
       body: GlowBackground(
         glows: glows ?? GlowPresets.login,
         child: Stack(

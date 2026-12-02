@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'auth_service.dart';
+import 'merchant_service.dart';
 
 /// Poin awal dari pendaftaran akun ("+ 25 Poin" di halaman sukses).
 const int kWelcomePoints = 25;
@@ -128,10 +129,28 @@ class ClaimService extends ChangeNotifier {
       outlet: outlet,
       time: time ?? DateTime.now(),
       plastic: plastic,
+      // Poin per klaim mengikuti merchant (mis. Roti'O +10, lainnya +25).
+      points: MerchantService.byName(outlet)?.points ?? kPointsPerClaim,
     );
     _list(u).add(item);
     notifyListeners();
     return item;
+  }
+
+  /// Sisa waktu sebelum [u] bisa klaim lagi di [outlet] (syarat 1 klaim per
+  /// [kClaimCooldown]). `null` = sudah bisa klaim.
+  Duration? cooldownLeft(AppUser u, String outlet) {
+    DateTime? last;
+    for (final a in _list(u)) {
+      if (a.type == ActivityType.claim &&
+          a.outlet == outlet &&
+          (last == null || a.time.isAfter(last))) {
+        last = a.time;
+      }
+    }
+    if (last == null) return null;
+    final left = last.add(kClaimCooldown).difference(DateTime.now());
+    return left > Duration.zero ? left : null;
   }
 
   void addVoucher(AppUser u, {required String title, int cost = 0, DateTime? time}) {
