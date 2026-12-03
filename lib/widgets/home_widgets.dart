@@ -105,16 +105,22 @@ List<Widget> buildHomeHeader({
         ),
       ),
     ),
-        // Karakter (di atas kartu). Avatar karakter bawaan = tampil seperti desain;
-    // kalau user pilih avatar lain / foto galeri, tampil sebagai lingkaran.
-    if (user == null ||
-        (user.photoBytes == null && avatarById(user.avatarId).isCharacter))
+        // Karakter (di atas kartu). Semua avatar bawaan tampil sebesar avatar awal
+    // (148 x 166); hanya foto galeri yang tampil sebagai lingkaran.
+    if (user == null || user.photoBytes == null)
       Positioned(
         left: 248,
         top: 84,
         width: 148,
         height: 166,
-        child: Image.asset('assets/images/avatar.png', fit: BoxFit.fill),
+        child: Image.asset(
+          user == null
+              ? 'assets/images/avatar.png'
+              : avatarById(user.avatarId).asset,
+          fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          filterQuality: FilterQuality.medium,
+        ),
       )
     else
       Positioned(

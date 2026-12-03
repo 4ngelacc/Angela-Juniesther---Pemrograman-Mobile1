@@ -209,7 +209,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             left: 27,
             top: 310,
             width: 359,
-            height: 172,
+            height: 252,
             child: Container(
               decoration: whiteCard(),
               child: Stack(
@@ -222,10 +222,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
 
           // Username
-          _label(506, 'Username'),
+          _label(586, 'Username'),
           Positioned(
             left: 27,
-            top: 530,
+            top: 610,
             width: 359,
             height: 46,
             child: PillTextField(
@@ -236,13 +236,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
               onChanged: _clearErrors,
             ),
           ),
-          if (_nameError != null) _error(580, _nameError!),
+          if (_nameError != null) _error(660, _nameError!),
 
           // Email
-          _label(604, 'Email'),
+          _label(684, 'Email'),
           Positioned(
             left: 27,
-            top: 628,
+            top: 708,
             width: 359,
             height: 46,
             child: PillTextField(
@@ -255,12 +255,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
               onSubmitted: (_) => _save(),
             ),
           ),
-          if (_emailError != null) _error(678, _emailError!),
+          if (_emailError != null) _error(758, _emailError!),
 
           // Simpan
           Positioned(
             left: 51,
-            top: 716,
+            top: 796,
             width: 310,
             height: 40,
             child: ProfilePillButton(label: 'Simpan', onTap: _save),

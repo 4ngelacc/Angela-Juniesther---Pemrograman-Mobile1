@@ -4,57 +4,98 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 
+/// Jenis tampilan avatar di dalam lingkaran.
+enum AvatarKind {
+  /// Avatar awal (avatar.png): posisi & ukuran persis seperti di halaman Reward.
+  original,
+
+  /// Karakter setengah badan (bawahnya terpotong rata): menempel ke dasar
+  /// lingkaran dan memenuhi lebar.
+  bust,
+
+  /// Hewan / karakter utuh: ditampilkan utuh di tengah lingkaran.
+  creature,
+}
+
 /// Satu pilihan avatar bawaan aplikasi.
 class AvatarOption {
   const AvatarOption({
     required this.id,
     required this.asset,
     required this.background,
-    this.isCharacter = false,
+    this.kind = AvatarKind.creature,
+    this.aspect = 1,
   });
 
   final String id;
   final String asset;
   final Color background;
+  final AvatarKind kind;
 
-  /// `true` = karakter (memenuhi lingkaran), `false` = ikon di tengah + padding.
-  final bool isCharacter;
+  /// Lebar / tinggi gambar (aset sudah dipotong rapat tanpa ruang kosong).
+  final double aspect;
 }
 
-/// Avatar bawaan yang bisa dipilih di Ubah Profil (semua dari aset aplikasi).
-/// Id pertama ("girl_yellow") adalah avatar default.
+/// Avatar bawaan yang bisa dipilih di Ubah Profil.
+/// Id pertama ("girl_yellow") adalah avatar awal / default.
 const List<AvatarOption> kAvatarOptions = [
   AvatarOption(
     id: 'girl_yellow',
     asset: 'assets/images/avatar.png',
     background: AppColors.yellow,
-    isCharacter: true,
+    kind: AvatarKind.original,
+    aspect: 444 / 498,
   ),
   AvatarOption(
-    id: 'girl_green',
-    asset: 'assets/images/avatar.png',
-    background: AppColors.brandGreen,
-    isCharacter: true,
-  ),
-  AvatarOption(
-    id: 'plant',
-    asset: 'assets/images/plant.png',
-    background: Color(0xFFFDEEAE),
-  ),
-  AvatarOption(
-    id: 'cup',
-    asset: 'assets/images/cup.png',
-    background: AppColors.brandGreen,
-  ),
-  AvatarOption(
-    id: 'medal',
-    asset: 'assets/images/medal.png',
-    background: Color(0xFFDAF0CE),
-  ),
-  AvatarOption(
-    id: 'coin',
-    asset: 'assets/images/coin.png',
+    id: 'girl_wave',
+    asset: 'assets/images/avatar_girl_wave.png',
     background: AppColors.yellow,
+    kind: AvatarKind.bust,
+    aspect: 1.0,
+  ),
+  AvatarOption(
+    id: 'boy_school',
+    asset: 'assets/images/avatar_boy_school.png',
+    background: AppColors.brandGreen,
+    kind: AvatarKind.bust,
+    aspect: 0.908,
+  ),
+  AvatarOption(
+    id: 'girl_note',
+    asset: 'assets/images/avatar_girl_note.png',
+    background: Color(0xFFFDEEAE),
+    kind: AvatarKind.bust,
+    aspect: 0.915,
+  ),
+  AvatarOption(
+    id: 'hedgehog',
+    asset: 'assets/images/avatar_hedgehog.png',
+    background: Color(0xFFFDEEAE),
+    aspect: 1.124,
+  ),
+  AvatarOption(
+    id: 'chick',
+    asset: 'assets/images/avatar_chick.png',
+    background: AppColors.brandGreen,
+    aspect: 0.685,
+  ),
+  AvatarOption(
+    id: 'bee',
+    asset: 'assets/images/avatar_bee.png',
+    background: Color(0xFFDAF0CE),
+    aspect: 1.315,
+  ),
+  AvatarOption(
+    id: 'ladybug',
+    asset: 'assets/images/avatar_ladybug.png',
+    background: AppColors.yellow,
+    aspect: 1.057,
+  ),
+  AvatarOption(
+    id: 'otter',
+    asset: 'assets/images/avatar_otter.png',
+    background: AppColors.brandGreen,
+    aspect: 0.8,
   ),
 ];
 
@@ -64,14 +105,16 @@ AvatarOption avatarById(String id) => kAvatarOptions.firstWhere(
     );
 
 /// Foto profil bulat: foto dari galeri kalau ada, kalau tidak avatar bawaan.
+/// Ukuran lingkaran ([size]) ditentukan halaman pemanggil, jadi semua halaman
+/// tetap memakai ukuran yang sama seperti sebelumnya.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
     super.key,
     required this.size,
     required this.avatarId,
     this.photoBytes,
-        this.shadow = true,
-    this.background,        // <-- TAMBAH
+    this.shadow = true,
+    this.background,
   });
 
   final double size;
@@ -79,8 +122,8 @@ class ProfileAvatar extends StatelessWidget {
   final Uint8List? photoBytes;
   final bool shadow;
 
- 
-  final Color? background;  
+  /// Warna latar lingkaran (kalau null, pakai warna bawaan avatar).
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +139,7 @@ class ProfileAvatar extends StatelessWidget {
         fit: BoxFit.cover,
         gaplessPlayback: true,
       );
-    } else if (option.isCharacter) {
+    } else if (option.kind == AvatarKind.original) {
       // Posisi & ukuran sama seperti avatar di halaman Reward.
       content = Stack(
         children: [
@@ -108,10 +151,32 @@ class ProfileAvatar extends StatelessWidget {
           ),
         ],
       );
+    } else if (option.kind == AvatarKind.bust) {
+      final h = size * 0.92;
+      final w = h * option.aspect;
+      content = Stack(
+        children: [
+          Positioned(
+            left: (size - w) / 2,
+            bottom: -size * 0.03,
+            width: w,
+            height: h,
+            child: Image.asset(
+              option.asset,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+        ],
+      );
     } else {
       content = Padding(
-        padding: EdgeInsets.all(size * 0.2),
-        child: Image.asset(option.asset, fit: BoxFit.contain),
+        padding: EdgeInsets.all(size * 0.13),
+        child: Image.asset(
+          option.asset,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+        ),
       );
     }
 
@@ -119,7 +184,7 @@ class ProfileAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-                color: background ?? option.background,
+        color: background ?? option.background,
         shape: BoxShape.circle,
         boxShadow: shadow ? kFieldShadow : null,
       ),
