@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\FavoriteMerchantController;
+use App\Http\Controllers\Api\ImpactController;
 use App\Http\Controllers\Api\MerchantController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
@@ -38,4 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Riwayat aktivitas
     Route::get('activities', [ActivityController::class, 'index']);
+
+    // Dampak (halaman Impact)
+    Route::get('impact', [ImpactController::class, 'show']);
 });
