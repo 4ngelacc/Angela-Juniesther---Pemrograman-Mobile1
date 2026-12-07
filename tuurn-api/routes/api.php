@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\FavoriteMerchantController;
 use App\Http\Controllers\Api\MerchantController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -30,4 +32,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('merchants/favorites', [FavoriteMerchantController::class, 'index']);
     Route::get('merchants/{id}', [MerchantController::class, 'show'])->whereNumber('id');
     Route::post('merchants/{id}/favorite', [FavoriteMerchantController::class, 'toggle'])->whereNumber('id');
+
+    // Klaim (dibatasi 10 percobaan per menit supaya kode QR tidak bisa ditebak-tebak)
+    Route::post('claims', [ClaimController::class, 'store'])->middleware('throttle:10,1');
+
+    // Riwayat aktivitas
+    Route::get('activities', [ActivityController::class, 'index']);
 });

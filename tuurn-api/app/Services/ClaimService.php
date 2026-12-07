@@ -2,27 +2,78 @@
 
 namespace App\Services;
 
+use App\Exceptions\ClaimException;
+use App\Models\Claim;
 use App\Models\Merchant;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ClaimService
 {
     /** Syarat "1 klaim per pengguna setiap 4 jam" (kClaimCooldown di Flutter). */
     public const COOLDOWN_HOURS = 4;
 
+    /** Estimasi CO2 (kg) per 1 kemasan plastik yang dicegah (kCo2PerPiece di Flutter). */
+    public const CO2_PER_PIECE = 0.05;
+
+    public function __construct(private PointService $points)
+    {
+    }
+
+    /**
+     * Klaim lewat kode (isi QR atau kode manual).
+     *
+     * @throws ClaimException kode tidak terdaftar / masih cooldown
+     * @return array{claim: Claim, total_points: int}
+     */
+    public function claim(User $user, string $rawCode): array
+    {
+        // Tidak peka huruf besar-kecil, tapi isinya harus sama persis.
+        $code = strtoupper(trim($rawCode));
+
+        $merchant = Merchant::query()
+            ->where('is_active', true)
+            ->whereRaw('UPPER(code) = ?', [$code])
+            ->first();
+
+        if (! $merchant) {
+            throw ClaimException::invalidCode();
+        }
+
+        return DB::transaction(function () use ($user, $merchant) {
+            // Kunci baris user supaya dua request bersamaan tidak bisa
+            // sama-sama lolos cek cooldown.
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            $left = $this->cooldownSecondsLeft($user, $merchant);
+            if ($left > 0) {
+                throw ClaimException::cooldown($left);
+            }
+
+            $plastic = 1;
+
+            $claim = Claim::create([
+                'user_id' => $user->id,
+                'merchant_id' => $merchant->id,
+                'points' => $merchant->points,   // Roti'O +10, lainnya +25
+                'plastic_count' => $plastic,
+                'co2_kg' => round($plastic * self::CO2_PER_PIECE, 2),
+            ]);
+
+            $this->points->add($user, 'claim', $merchant->points, "Klaim di {$merchant->name}");
+
+            return [
+                'claim' => $claim->load('merchant'),
+                'total_points' => $user->points,
+            ];
+        });
+    }
+
     /** Waktu klaim terakhir user di merchant ini, atau null kalau belum pernah. */
     public function lastClaimAt(User $user, Merchant $merchant): ?Carbon
     {
-        // TODO: hapus Schema::hasTable setelah tabel `claims` dibuat (fitur Klaim).
-        // Tabel claims harus punya kolom user_id, merchant_id, dan created_at.
-        if (! Schema::hasTable('claims')) {
-            return null;
-        }
-
-        $last = DB::table('claims')
+        $last = Claim::query()
             ->where('user_id', $user->id)
             ->where('merchant_id', $merchant->id)
             ->max('created_at');
