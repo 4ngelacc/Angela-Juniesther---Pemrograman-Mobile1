@@ -44,7 +44,7 @@ void main() {
       final auth = AuthService.instance;
       expect(auth.login('nama@gmail.com', '12345678'), isNull);
 
-      auth.register(const AppUser(
+          auth.register(AppUser(
         name: 'Enjel Putri',
         email: 'nama@gmail.com',
         phone: '081234567890',
