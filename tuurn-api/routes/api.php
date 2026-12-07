@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\FavoriteMerchantController;
+use App\Http\Controllers\Api\MerchantController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +21,13 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    // Profil
     Route::get('profile', [ProfileController::class, 'show']);
     Route::post('profile', [ProfileController::class, 'update']);
+
+    // Merchant (route "favorites" harus di atas "{id}")
+    Route::get('merchants', [MerchantController::class, 'index']);
+    Route::get('merchants/favorites', [FavoriteMerchantController::class, 'index']);
+    Route::get('merchants/{id}', [MerchantController::class, 'show'])->whereNumber('id');
+    Route::post('merchants/{id}/favorite', [FavoriteMerchantController::class, 'toggle'])->whereNumber('id');
 });
