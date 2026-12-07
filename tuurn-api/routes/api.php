@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\ImpactController;
 use App\Http\Controllers\Api\MerchantController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RewardController;
+use App\Http\Controllers\Api\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -22,6 +24,9 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
     });
 });
+
+// Sisi kasir / merchant: dilindungi header X-Redeem-Key, bukan token user
+Route::post('vouchers/redeem', [VoucherController::class, 'redeem'])->middleware('throttle:60,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     // Profil
@@ -42,4 +47,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Dampak (halaman Impact)
     Route::get('impact', [ImpactController::class, 'show']);
+
+    // Reward (route "overview" harus di atas "{id}")
+    Route::get('rewards', [RewardController::class, 'index']);
+    Route::get('rewards/overview', [RewardController::class, 'overview']);
+    Route::get('rewards/{id}', [RewardController::class, 'show'])->whereNumber('id');
+    Route::post('rewards/{id}/purchase', [RewardController::class, 'purchase'])
+        ->whereNumber('id')->middleware('throttle:20,1');
+
+    // Voucher saya
+    Route::get('vouchers', [VoucherController::class, 'index']);
+    Route::get('vouchers/{id}', [VoucherController::class, 'show'])->whereNumber('id');
+    Route::post('vouchers/{id}/use', [VoucherController::class, 'use'])->whereNumber('id');
 });

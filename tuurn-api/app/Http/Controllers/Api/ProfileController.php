@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Models\UserVoucher;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
@@ -68,20 +67,10 @@ class ProfileController extends Controller
     {
         $data = (new UserResource($user))->resolve();
 
-        // Statistik voucher. Tabel user_vouchers baru dibuat nanti (fitur Reward),
-        // jadi sementara dijaga supaya endpoint ini tidak error.
-        // TODO: hapus Schema::hasTable setelah tabel user_vouchers ada.
-        $claims = 0;   // Klaim   = voucher yang sudah dipakai
-        $active = 0;   // Voucher = sudah ditukar poin tapi belum dipakai
-
-        if (Schema::hasTable('user_vouchers')) {
-            $vouchers = DB::table('user_vouchers')->where('user_id', $user->id);
-            $claims = (clone $vouchers)->whereNotNull('used_at')->count();
-            $active = (clone $vouchers)->whereNull('used_at')->count();
-        }
-
-        $data['claims_count'] = $claims;
-        $data['active_vouchers_count'] = $active;
+        // Klaim   = voucher yang sudah dipakai
+        // Voucher = sudah ditukar poin tapi belum dipakai (dan belum kedaluwarsa)
+        $data['claims_count'] = UserVoucher::where('user_id', $user->id)->used()->count();
+        $data['active_vouchers_count'] = UserVoucher::where('user_id', $user->id)->active()->count();
 
         return $data;
     }
