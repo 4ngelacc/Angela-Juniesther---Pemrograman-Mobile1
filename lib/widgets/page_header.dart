@@ -12,12 +12,14 @@ const double kHeaderBottom = 90;
 /// preview desktop). Di HP asli, status bar asli dari Android yang tampil.
 const bool kForceFakeStatusBar = false;
 
-/// Header halaman sesuai desain: bar putih datar dari paling atas layar
-/// (status bar ikut putih) + panah kembali polos + judul di tengah.
+/// Header halaman sesuai desain: bar putih datar + panah kembali polos +
+/// judul di tengah.
 ///
-/// Panggil PALING PERTAMA di daftar `children`. [TuurnScaffold] dan
-/// [PlainScaffold] otomatis memindahkannya ke lapisan atas yang TIDAK ikut
-/// ter-scroll (header menempel).
+/// Bar header IKUT ter-scroll bersama isi halaman. Yang menempel di atas
+/// (tidak ikut scroll) hanya STATUS BAR; itu ditambahkan otomatis oleh
+/// [TuurnScaffold] dan [PlainScaffold] lewat [splitStickyHeaders].
+///
+/// Panggil PALING PERTAMA di daftar `children`.
 List<Widget> buildPageHeader({
   required BuildContext context,
   required String title,
@@ -35,11 +37,9 @@ List<Widget> buildPageHeader({
   ];
 }
 
-/// Penanda header / status bar. Isinya digambar oleh scaffold di lapisan
-/// yang menempel di atas (tidak ikut scroll). Kalau dipakai di Stack biasa
-/// (tanpa scaffold), ia menggambar dirinya sendiri di tempat.
+/// Penanda header / status bar.
 class PageHeader extends StatelessWidget {
-  /// Header lengkap: bar putih + status bar + panah kembali + judul.
+  /// Header lengkap: bar putih + panah kembali + judul (ikut scroll).
   const PageHeader({
     super.key,
     required this.title,
@@ -48,8 +48,8 @@ class PageHeader extends StatelessWidget {
     this.titleColor,
   }) : statusBarOnly = false;
 
-  /// Hanya status bar (jam, sinyal, wifi, baterai) dengan latar TRANSPARAN.
-  /// Dipakai di Beranda.
+  /// Hanya status bar (jam, sinyal, wifi, baterai) dengan latar TRANSPARAN,
+  /// menempel di atas (tidak ikut scroll). Dipakai di Beranda.
   const PageHeader.statusBar({super.key})
       : title = '',
         onBack = null,
@@ -63,23 +63,19 @@ class PageHeader extends StatelessWidget {
   final Color? titleColor;
   final bool statusBarOnly;
 
-  /// Lapisan-lapisan (Positioned) dalam koordinat desain 412 px.
-  List<Widget> layers(BuildContext context) {
-    final hasSystemStatusBar = MediaQuery.paddingOf(context).top > 0;
-    final showFakeStatusBar = kForceFakeStatusBar || !hasSystemStatusBar;
-
+  /// Bar putih + panah kembali + judul (koordinat desain 412 px).
+  List<Widget> barLayers(BuildContext context) {
     return [
-      if (!statusBarOnly)
-        // Bar putih. Memanjang ke atas supaya area status bar ikut putih.
-        const Positioned(
-          left: 0,
-          width: kDesignWidth,
-          top: -400,
-          height: 400 + kHeaderBottom,
-          child: _HeaderBar(),
-        ),
-      if (showFakeStatusBar) ..._fakeStatusBar(),
-      if (!statusBarOnly && onBack != null)
+      // Bar putih. Memanjang ke atas supaya area status bar ikut putih
+      // saat halaman belum di-scroll.
+      const Positioned(
+        left: 0,
+        width: kDesignWidth,
+        top: -400,
+        height: 400 + kHeaderBottom,
+        child: _HeaderBar(),
+      ),
+      if (onBack != null)
         Positioned(
           left: 20,
           top: 53,
@@ -91,31 +87,42 @@ class PageHeader extends StatelessWidget {
             child: Center(child: Icon(icon, size: 26, color: AppColors.dark)),
           ),
         ),
-      if (!statusBarOnly)
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 59,
-          child: Center(
-            child: Text(
-              title,
-              style: inter(size: 20, color: titleColor ?? AppColors.dark),
-            ),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 59,
+        child: Center(
+          child: Text(
+            title,
+            style: inter(size: 20, color: titleColor ?? AppColors.dark),
           ),
         ),
+      ),
     ];
+  }
+
+  /// Status bar buatan (hanya kalau perangkat tidak punya status bar sendiri).
+  List<Widget> statusLayers(BuildContext context) {
+    final hasSystemStatusBar = MediaQuery.paddingOf(context).top > 0;
+    if (kForceFakeStatusBar || !hasSystemStatusBar) return _fakeStatusBar();
+    return const [];
   }
 
   @override
   Widget build(BuildContext context) {
-    // Dipakai kalau TIDAK di dalam scaffold (mis. Detail Merchant).
+    // Dipakai di dalam isi halaman yang di-scroll (bar saja), atau kalau
+    // statusBarOnly: hanya status bar.
     return Positioned.fill(
-      child: Stack(clipBehavior: Clip.none, children: layers(context)),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: statusBarOnly ? statusLayers(context) : barLayers(context),
+      ),
     );
   }
 }
 
-/// Hasil pemisahan: konten yang di-scroll vs header yang menempel.
+/// Hasil pemisahan: isi (termasuk bar header, ikut scroll) vs status bar
+/// yang menempel di atas.
 class StickySplit {
   const StickySplit(this.content, this.headers);
 
@@ -126,9 +133,16 @@ class StickySplit {
 StickySplit splitStickyHeaders(List<Widget> children) {
   final content = <Widget>[];
   final headers = <PageHeader>[];
+  var hasStatusBar = false;
+
   for (final c in children) {
     if (c is PageHeader) {
-      headers.add(c);
+      if (!c.statusBarOnly) content.add(c); // bar header ikut scroll
+      if (!hasStatusBar) {
+        // Status bar selalu menempel, satu saja per halaman.
+        headers.add(const PageHeader.statusBar());
+        hasStatusBar = true;
+      }
     } else {
       content.add(c);
     }
@@ -136,7 +150,7 @@ StickySplit splitStickyHeaders(List<Widget> children) {
   return StickySplit(content, headers);
 }
 
-/// Lapisan header yang menempel di atas layar (tidak ikut scroll).
+/// Lapisan status bar yang menempel di atas layar (tidak ikut scroll).
 /// [extraTop] sama dengan yang dipakai scaffold untuk menggeser konten.
 Widget buildStickyHeaderLayer({
   required List<PageHeader> headers,
@@ -157,7 +171,7 @@ Widget buildStickyHeaderLayer({
           child: Builder(
             builder: (context) => Stack(
               clipBehavior: Clip.none,
-              children: [for (final h in headers) ...h.layers(context)],
+              children: [for (final h in headers) ...h.statusLayers(context)],
             ),
           ),
         ),

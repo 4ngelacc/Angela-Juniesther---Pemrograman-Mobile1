@@ -12,6 +12,7 @@ import '../services/reward_service.dart';
 import '../widgets/design_frame.dart';
 import '../widgets/glow_background.dart';
 import '../widgets/merchant_widgets.dart';
+import '../widgets/page_header.dart';
 import '../widgets/reward_widgets.dart';
 import 'reward_detail_page.dart';
 
@@ -74,40 +75,48 @@ class MerchantDetailPage extends StatelessWidget {
           listenable: FavoriteMerchants.instance,
           builder: (context, _) {
             final fav = FavoriteMerchants.instance.isFavorite(user, merchant);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            return Stack(
               children: [
-                SizedBox(height: extraTop),
-
-                // Header tetap di atas
-                _Scaled(
-                  height: 100,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ...buildRewardHeader(
-                          context: context, title: 'Detail Merchant'),
-                      Positioned(
-                        left: 356,
-                        top: 53,
-                        width: 40,
-                        height: 36,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _toggleFavorite(context),
-                          child: Center(child: _HeartIcon(active: fav, size: 24)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Isi halaman (scroll). Header ikut ter-scroll bersama isi.
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(top: extraTop),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _Scaled(
+                              height: 100,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  ...buildRewardHeader(
+                                      context: context,
+                                      title: 'Detail Merchant'),
+                                  Positioned(
+                                    left: 356,
+                                    top: 53,
+                                    width: 40,
+                                    height: 36,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _toggleFavorite(context),
+                                      child: Center(
+                                          child: _HeartIcon(
+                                              active: fav, size: 24)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            _Scaled(
+                                child: _Body(user: user, merchant: merchant)),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-
-                // Isi halaman (scroll)
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: _Scaled(child: _Body(user: user, merchant: merchant)),
-                  ),
-                ),
+                    ),
 
                 // Tombol bawah tetap
                 Container(
@@ -139,6 +148,13 @@ class MerchantDetailPage extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+                  ],
+                ),
+                // Status bar tetap di atas (tidak ikut scroll)
+                buildStickyHeaderLayer(
+                  headers: const [PageHeader.statusBar()],
+                  extraTop: extraTop,
                 ),
               ],
             );
