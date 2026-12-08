@@ -27,6 +27,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _agreed = false;
+  bool _loading = false;
 
   // Pesan error per field (null = tidak ada error).
   String? _nameError;
@@ -60,11 +61,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
     _agreeError = _agreed ? null : 'Anda harus menyetujui Syarat & Ketentuan';
 
-    // Email yang sudah terdaftar.
-    if (_emailError == null &&
-        AuthService.instance.emailExists(_emailController.text)) {
-      _emailError = 'Email sudah terdaftar';
-    }
+    // Email yang sudah terdaftar dicek oleh server saat tombol Daftar ditekan.
   }
 
   void _onChanged([String _ = '']) {
@@ -83,7 +80,8 @@ class _RegisterPageState extends State<RegisterPage> {
     });
   }
 
-  void _register() {
+  Future<void> _register() async {
+    if (_loading) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _submitted = true;
@@ -100,16 +98,37 @@ class _RegisterPageState extends State<RegisterPage> {
     ].any((e) => e != null);
     if (hasError) return;
 
-    final user = AppUser(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      phone: _phoneController.text.trim(),
+    setState(() => _loading = true);
+    final result = await AuthService.instance.register(
+      name: _nameController.text,
+      email: _emailController.text,
+      phone: _phoneController.text,
       password: _passwordController.text,
     );
-    AuthService.instance.register(user);
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (!result.ok) {
+      if (result.fieldErrors.isNotEmpty) {
+        // Error dari server per field (mis. email sudah terdaftar).
+        setState(() {
+          _nameError = result.fieldErrors['name'] ?? _nameError;
+          _emailError = result.fieldErrors['email'] ?? _emailError;
+          _phoneError = result.fieldErrors['phone'] ?? _phoneError;
+          _passwordError = result.fieldErrors['password'] ?? _passwordError;
+        });
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.message)));
+      }
+      return;
+    }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => SuccessPage(name: user.firstName)),
+      MaterialPageRoute(
+        builder: (_) => SuccessPage(name: result.user!.firstName),
+      ),
     );
   }
 
@@ -233,7 +252,10 @@ class _RegisterPageState extends State<RegisterPage> {
                                 ),
                         ),
                       ),
-                      PrimaryButton(label: 'Daftar', onPressed: _register),
+                      PrimaryButton(
+                        label: _loading ? 'Memproses...' : 'Daftar',
+                        onPressed: _register,
+                      ),
                       const SizedBox(height: 30),
                       AuthFooter(
                         prefix: 'Sudah punya akun?',
