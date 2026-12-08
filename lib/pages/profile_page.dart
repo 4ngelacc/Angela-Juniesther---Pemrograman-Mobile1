@@ -42,6 +42,9 @@ class ProfilePage extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final ok = await showLogoutDialog(context);
     if (ok != true || !context.mounted) return;
+    // Hapus token di server dan di app.
+    await AuthService.instance.logout();
+    if (!context.mounted) return;
     // Hapus semua halaman, lalu tampilkan Login.
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginPage()),
