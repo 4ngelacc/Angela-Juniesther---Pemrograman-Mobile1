@@ -39,21 +39,28 @@ void main() {
     });
   });
 
-  group('AuthService', () {
-    test('login gagal jika data belum ada, berhasil setelah register', () {
-      final auth = AuthService.instance;
-      expect(auth.login('nama@gmail.com', '12345678'), isNull);
+  group('AppUser', () {
+    test('dibuat dari data API dan nama depan terbaca', () {
+      final user = AppUser.fromJson({
+        'name': 'Enjel Putri',
+        'email': 'nama@gmail.com',
+        'phone': '081234567890',
+        'avatar_id': 'otter',
+      });
 
-          auth.register(AppUser(
-        name: 'Enjel Putri',
-        email: 'nama@gmail.com',
-        phone: '081234567890',
-        password: '12345678',
-      ));
+      expect(user.firstName, 'Enjel');
+      expect(user.email, 'nama@gmail.com');
+      expect(user.avatarId, 'otter');
+    });
 
-      expect(auth.login('nama@gmail.com', 'salahsalah'), isNull);
-      expect(auth.login('NAMA@gmail.com', '12345678')?.firstName, 'Enjel');
-      expect(auth.emailExists('nama@gmail.com'), isTrue);
+    test('avatar bawaan dipakai kalau server tidak mengirim avatar_id', () {
+      final user = AppUser.fromJson({
+        'name': 'Enjel Putri',
+        'email': 'nama@gmail.com',
+        'phone': '081234567890',
+      });
+
+      expect(user.avatarId, kDefaultAvatarId);
     });
   });
 }
