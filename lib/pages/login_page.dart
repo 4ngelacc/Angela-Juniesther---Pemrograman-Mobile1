@@ -23,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _obscure = true;
   bool _hasError = false;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -35,19 +36,33 @@ class _LoginPageState extends State<LoginPage> {
     if (_hasError) setState(() => _hasError = false);
   }
 
-  void _login() {
+  Future<void> _login() async {
+    if (_loading) return;
     FocusScope.of(context).unfocus();
-    final user = AuthService.instance.login(
+    setState(() => _loading = true);
+
+    final result = await AuthService.instance.login(
       _idController.text,
       _passwordController.text,
     );
-    if (user == null) {
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (!result.ok) {
+      if (result.networkError) {
+        // Server tidak terjangkau: bukan salah password.
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.message)));
+        return;
+      }
       // Data tidak ada / salah.
       setState(() => _hasError = true);
       return;
     }
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => HomePage(user: user)),
+      MaterialPageRoute(builder: (_) => HomePage(user: result.user!)),
     );
   }
 
@@ -149,7 +164,10 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 33),
-                      PrimaryButton(label: 'Masuk', onPressed: _login),
+                      PrimaryButton(
+                        label: _loading ? 'Memproses...' : 'Masuk',
+                        onPressed: _login,
+                      ),
                       const SizedBox(height: 17),
                       SizedBox(
                         height: 17,
